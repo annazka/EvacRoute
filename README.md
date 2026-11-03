@@ -48,6 +48,10 @@ Daftar jalan terhalang dibuka saat diperlukan dan menampilkan 100 baris per hala
 
 ## Analisis dan PDF
 
+Rumus kompleksitas diselaraskan dengan DOCX revisi Bagian 7: B = (V + E) log2(V + E + 2), waktu statis O(V + E0 + H + B), serta memori dan pemeriksaan constraint O(V + E0 + H). Hybrid memuat dua tahap pencarian (2B), tetapi tetap berada pada kelas Big-O yang sama. H adalah jumlah kandidat shelter yang diperiksa. Indeks substitusi merupakan ilustrasi skala, bukan jumlah operasi aktual atau prediksi ms.
+
+DOCX juga mengusulkan model dinamis FIFO. Rumus dinamis, penyimpanan profil, dan biaya rerouting dicantumkan sebagai rancangan yang belum digunakan aplikasi, termasuk pada ekspor PDF. Mesin rute aktif tetap menggunakan bobot statis 3,6 L / S; penilaian statis ini tidak diklaim sebagai implementasi waktu tiba dinamis.
+
 Analisis menampilkan ringkasan ketiga metode, lalu detail waktu, kompleksitas dan operasi, constraint jalan/shelter, serta audit g/h/f. Sepuluh sampel waktu asli disimpan per metode, termasuk persiapan, pencarian, dan selisih rekonstruksi/overhead. Kompleksitas Big-O, substitusi rumus skala, dan operasi aktual diberi label terpisah. Kapasitas shelter dan daftar jalan tersedia dalam bagian tambahan.
 
 Tombol **Ekspor PDF** pada hasil rute atau tab analisis mengunduh laporan PDF langsung, tanpa koneksi internet atau dialog cetak. Jika benchmark belum ada, aplikasi menghitungnya terlebih dahulu. Laporan menyertakan sampel waktu, audit constraint, seluruh biaya ruas rute hybrid, dan maksimal 60 langkah jejak tiap metode.

@@ -4614,6 +4614,7 @@ function erCreateAnalysisModel(input) {
     denied,
     closed,
     heavy,
+    shelters: shelters.length,
   };
   const times = table(
     "Rincian waktu komputasi",
@@ -4635,7 +4636,7 @@ function erCreateAnalysisModel(input) {
       ],
       ["A* maju (hybrid)", "Tidak digunakan", "Tidak digunakan", ms(results[0].forwardMs)],
     ],
-    "Setiap metode: 1 pemanasan + 10 pengukuran. Total = persiapan + pencarian + rekonstruksi/overhead. Dua tahap hybrid adalah bagian dari waktu pencarian, bukan tambahan terhadap total. Inisialisasi worker, pengiriman data, rendering dan jeda antarrun tidak termasuk. Hasil dipengaruhi perangkat serta beban browser.",
+    "Setiap metode: 1 pemanasan + 10 pengukuran; tiga metode menghasilkan 33 eksekusi dan 30 sampel statistik. Total = persiapan + pencarian + rekonstruksi/overhead. Dua tahap hybrid adalah bagian waktu pencarian, bukan tambahan terhadap total. Tujuan benchmark sudah dipilih; pemeriksaan H shelter tidak diukur ulang pada setiap run. Inisialisasi worker, pengiriman data, rendering dan jeda antarrun tidak termasuk. Hasil dipengaruhi perangkat serta beban browser.",
   );
   const samples = table(
     "Sepuluh pengukuran total",
@@ -4661,34 +4662,103 @@ function erCreateAnalysisModel(input) {
   );
   const v = data.nodes.length,
     e0 = data.edges.length,
-    e = allowed;
-  const log = Math.log2(Math.max(2, e + 1));
+    e = allowed,
+    h = shelters.length;
+  // DOCX section 7: query bounds include shelter selection and a lazy heap.
+  const log = Math.log2(v + e + 2),
+    bound = (v + e) * log;
+  const complexityInputs = {
+    vertices: v,
+    totalEdges: e0,
+    allowedEdges: e,
+    shelters: h,
+    log,
+    bound,
+    staticScale: v + e0 + h + bound,
+    hybridScale: v + e0 + h + 2 * bound,
+  };
   const complexity = table(
     "Kompleksitas teoretis",
     ["Aspek", ...names],
     [
       [
         "Waktu, batas atas implementasi",
-        "O(V + E0 + (V+E) log(E+1))",
-        "O(V + E0 + (V+E) log(E+1))",
-        "O(V + E0 + 2(V+E) log(E+1))",
+        "O(V + E0 + H + B)",
+        "O(V + E0 + H + B)",
+        "O(V + E0 + H + 2B) = O(V + E0 + H + B)",
       ],
-      ["Memori, batas atas", "O(V + E0)", "O(V + E0)", "O(V + E0)"],
       [
-        "Substitusi V / E0 / E",
-        `${n(v)} / ${n(e0)} / ${n(e)}`,
-        `${n(v)} / ${n(e0)} / ${n(e)}`,
-        `${n(v)} / ${n(e0)} / ${n(e)}`,
+        "Batas pencarian B",
+        "(V + E) log2(V + E + 2)",
+        "(V + E) log2(V + E + 2)",
+        "2B untuk dua tahap",
       ],
-      ["log2(E + 1)", n(log), n(log), n(log)],
+      ["Memori, batas atas", "O(V + E0 + H)", "O(V + E0 + H)", "O(V + E0 + H)"],
       [
-        "Indeks skala rumus waktu",
-        n(v + e0 + (v + e) * log, 0),
-        n(v + e0 + (v + e) * log, 0),
-        n(v + e0 + 2 * (v + e) * log, 0),
+        "Substitusi V / E0 / E / H",
+        `${n(v)} / ${n(e0)} / ${n(e)} / ${n(h)}`,
+        `${n(v)} / ${n(e0)} / ${n(e)} / ${n(h)}`,
+        `${n(v)} / ${n(e0)} / ${n(e)} / ${n(h)}`,
+      ],
+      ["log2(V + E + 2)", n(log), n(log), n(log)],
+      ["Substitusi B (ilustratif)", n(bound, 0), n(bound, 0), n(bound, 0)],
+      [
+        "Indeks skala total (bukan operasi/ms)",
+        n(complexityInputs.staticScale, 0),
+        n(complexityInputs.staticScale, 0),
+        n(complexityInputs.hybridScale, 0),
       ],
     ],
-    "V = seluruh simpul; E0 = seluruh ruas berarah; E = ruas lolos constraint. Semua metode membangun graf dengan memindai E0. Binary heap menyimpan entri pengganti (lazy), sehingga log(E+1) dipakai sebagai batas konservatif. Hybrid melakukan dua pencarian; faktor 2 tidak mengubah kelas Big-O. Indeks skala hanya substitusi rumus dengan koefisien 1: bukan hitungan operasi aktual, byte, atau prediksi milidetik. Memori mencakup graf, bobot E0, array V dan antrean hingga O(E). A* dapat memeriksa lebih sedikit simpul tanpa mengubah kelas terburuk.",
+    "Sesuai DOCX Bagian 7. V = seluruh simpul; E0 = seluruh ruas berarah sebelum penyaringan; E = ruas lolos; H = kandidat shelter yang diperiksa. B = (V + E) log2(V + E + 2). Semua metode memindai E0 untuk membangun graf. Heap lazy dapat menyimpan O(V + E) entri, termasuk inisialisasi sumber. Hybrid membangun graf sekali lalu melakukan dua pencarian; konstanta 2 tidak mengubah kelas Big-O. Indeks skala memakai koefisien 1 untuk ilustrasi, bukan jumlah operasi, RAM dalam byte, atau prediksi ms. Memori tidak mencakup geometri peta, DOM, cache gambar, atau salinan data worker. A* dapat memeriksa lebih sedikit simpul tanpa mengubah kelas terburuk; jaminan optimalitas A* yang tidak membuka ulang simpul memerlukan heuristik konsisten.",
+  );
+  const constraintCost = table(
+    "Biaya pemeriksaan constraint",
+    ["Tahap", "Batas waktu"],
+    [
+      ["Pemeriksaan akses/risiko pada seluruh ruas asli", "O(E0)"],
+      ["Inisialisasi daftar ketetanggaan seluruh simpul", "O(V)"],
+      ["Kelayakan dan pilihan tujuan pada H shelter", "O(H)"],
+      ["Total penyaringan kueri", "O(V + E0 + H)"],
+    ],
+    `H = ${n(h)} kandidat shelter. Banyak aturan per objek tetap. Mengurangi E dapat mengurangi kerja pencarian, tetapi persiapan tetap memindai E0. Pemeriksaan kelayakan tujuan dilakukan sebelum pencarian; benchmark mengukur algoritma menuju satu tujuan yang sudah dipilih. Jumlah objek lolos atau gagal bukan kompleksitas komputasi.`,
+  );
+  const methodology = table(
+    "Kesesuaian dengan DOCX",
+    ["Perhitungan", "Status aplikasi"],
+    [
+      ["Biaya ruas w = 3,6 L / S = L / (S / 3,6)", "Digunakan; L meter, S km/jam, hasil detik"],
+      ["Tujuan: minimum jumlah biaya ruas", "Digunakan pada graf statis yang lolos constraint"],
+      [
+        "Dijkstra: h = 0; A*: f = g + h",
+        "Digunakan; A* mandiri memakai jarak geografis / kecepatan maksimum",
+      ],
+      ["Hybrid: Dijkstra terbalik kemudian A* maju", "Digunakan; waktu kedua tahap masuk total"],
+      [
+        "Constraint akses, risiko, operasional, medis, kapasitas dan tujuan",
+        "Digunakan sesuai aturan implementasi pada DOCX Bagian 7.2",
+      ],
+      [
+        "Waktu ruas dinamis, prediksi antrean dan rerouting otomatis",
+        "Usulan DOCX; belum digunakan",
+      ],
+    ],
+    "Penyamaan ini menyelaraskan rumus statis dan analisis kompleksitas pada DOCX Bagian 7. Model dinamis pada Bagian 3 dan 7.5 tetap merupakan rancangan. Durasi perjalanan (detik/menit) berbeda dari waktu komputasi (ms).",
+  );
+  const dynamicProposal = table(
+    "Usulan dinamis DOCX - belum digunakan",
+    ["Aspek rancangan", "Rumus atau syarat"],
+    [
+      ["Biaya ruas saat waktu masuk theta", "tau_uv(theta) = 3,6 L_uv / S_uv(theta) + q_uv(theta)"],
+      ["Waktu kueri dinamis", "O(V + E0 + H + B + E Ctau)"],
+      ["Memori profil dinamis", "O(V + E0 + H + P)"],
+      ["R pencarian, termasuk pencarian pertama", "O(R(V + E0 + H + B + E Ctau) + U)"],
+      ["FIFO dan waktu ruas nonnegatif", "t1 <= t2 => t1 + tau(t1) <= t2 + tau(t2)"],
+      [
+        "Ctau: biaya satu evaluasi profil",
+        "O(1) untuk rumus langsung; O(log(K+2)) untuk pencarian interval; O(K) untuk pemindaian K interval",
+      ],
+    ],
+    "Ctau = biaya evaluasi satu waktu ruas; P = seluruh entri profil; R = seluruh kueri dari awal; U = biaya pembaruan tambahan; K = jumlah interval per ruas. Tidak ada nilai numerik Ctau, P, R, atau U yang diukur aplikasi ini. Profil serta kelayakan tujuan dianggap tetap selama satu kueri; perubahan memerlukan pencarian ulang. Rumus 3,6L/S(theta) + q(theta) tidak otomatis menjamin FIFO. Heuristik eksak dari Dijkstra terbalik statis tidak dapat langsung dianggap eksak untuk bobot dinamis. Rumus rancangan ini bukan hasil benchmark.",
   );
   const operations = table(
     "Operasi aktual pada run terakhir",
@@ -4720,7 +4790,7 @@ function erCreateAnalysisModel(input) {
       ["Lolos akses dan risiko", n(allowed)],
       ["Total E0", n(e0)],
     ],
-    `${n(denied)} + ${n(closed)} + ${n(heavy)} + ${n(allowed)} = ${n(e0)}. Akses diperiksa dahulu, lalu penutupan dan batas risiko. Ruas lolos belum tentu diperiksa pencarian atau dipakai rute akhir. Penyaringan O(V+E0); setiap ruas menjalani uji akses dan batas risiko yang sama bagi ketiga metode.`,
+    `${n(denied)} + ${n(closed)} + ${n(heavy)} + ${n(allowed)} = ${n(e0)}. Akses diperiksa dahulu, lalu penutupan dan batas risiko. Ruas lolos belum tentu diperiksa pencarian atau dipakai rute akhir. Total persiapan dan pemeriksaan constraint adalah O(V + E0 + H), termasuk seleksi shelter. Aturan ruas sama bagi ketiga metode.`,
   );
   const constraints = table(
     "Constraint yang dievaluasi",
@@ -4846,6 +4916,10 @@ function erCreateAnalysisModel(input) {
   );
   return {
     counts,
+    complexityInputs,
+    constraintCost,
+    methodology,
+    dynamicProposal,
     shelterRows,
     routeViolations,
     fastest: fastest.name,
@@ -4934,18 +5008,21 @@ function erInstallAnalysis() {
         "2. Kompleksitas & operasi",
         erAnalysisTable(model.complexity) +
           `<h4>${model.operations.title}</h4>` +
-          erAnalysisTable(model.operations),
+          erAnalysisTable(model.operations) +
+          `<details><summary>Usulan dinamis dalam DOCX</summary>${erAnalysisTable(model.dynamicProposal)}</details>`,
       ) +
       fold(
         "3. Constraint jalan & shelter",
-        erAnalysisTable(model.partition) +
+        erAnalysisTable(model.constraintCost) +
+          erAnalysisTable(model.partition) +
           erAnalysisTable(model.constraints) +
           erAnalysisTable(model.sheltersTable) +
           erAnalysisTable(model.audit),
       ) +
       fold(
         "4. Rumus & audit rute",
-        erAnalysisTable(model.components) +
+        erAnalysisTable(model.methodology) +
+          erAnalysisTable(model.components) +
           `<button type="button" class="btn" id="er-load-route-audit">Tampilkan perhitungan g, h, f tiap ruas</button><div id="er-route-audit"></div>`,
       );
     erGet("er-load-route-audit").onclick = () => {
@@ -4991,12 +5068,15 @@ function erAnalysisReportBlocks(model) {
     model.samples,
     ...model.phases,
     model.complexity,
+    model.dynamicProposal,
     model.operations,
+    model.constraintCost,
     model.partition,
     model.constraints,
     model.sheltersTable,
     model.audit,
     model.components,
+    model.methodology,
     model.edgeTable,
     ...model.traces,
     {

@@ -147,6 +147,20 @@ try {
         data.edges.length,
       );
       assert.equal(reportModel.routeViolations, 0);
+      const inputs = reportModel.complexityInputs;
+      const expectedB =
+        (data.nodes.length + reportModel.counts.allowed) *
+        Math.log2(data.nodes.length + reportModel.counts.allowed + 2);
+      assert.equal(inputs.bound, expectedB);
+      assert.equal(inputs.shelters, data.shelters.length);
+      assert.equal(
+        inputs.staticScale,
+        data.nodes.length + data.edges.length + data.shelters.length + expectedB,
+      );
+      assert.equal(inputs.hybridScale, inputs.staticScale + expectedB);
+      assert.equal(reportModel.complexity.rows[0][1], "O(V + E0 + H + B)");
+      assert.equal(reportModel.complexity.rows[2][1], "O(V + E0 + H)");
+      assert.equal(reportModel.constraintCost.rows[3][1], "O(V + E0 + H)");
       reportModel.shelterRows.forEach((row, index) =>
         assert.equal(row.eligible, api.shelterEligible(data.shelters[index], mission, size)),
       );
@@ -183,6 +197,10 @@ try {
   assert.ok(pdfText.startsWith("%PDF-1.4"));
   assert.ok(pdfText.includes("Kompleksitas teoretis"));
   assert.ok(pdfText.includes("Constraint yang dievaluasi"));
+  const reportContent = JSON.stringify(analysisContext.erAnalysisReportBlocks(reportModel));
+  assert.ok(reportContent.includes("O(V + E0 + H + B)"));
+  assert.ok(pdfText.includes("Usulan dinamis DOCX - belum digunakan"));
+  assert.ok(reportContent.includes("O(R(V + E0 + H + B + E Ctau) + U)"));
   assert.ok(pdfText.endsWith("%%EOF\n"));
   assert.ok(Number(pdfText.match(/startxref\n(\d+)/)[1]) === pdfText.indexOf("xref\n"));
   const cancelledId = ++id,
