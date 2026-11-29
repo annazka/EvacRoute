@@ -1,0 +1,16 @@
+node_modules/
+.venv/
+venv/
+__pycache__/
+.ipynb_checkpoints/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+# Notebook-generated large/intermediate data; supplied results remain tracked.
+evacroute_synthetic_dataset.csv
+evacroute_graph.json
+evacroute_ml_changes.json
+evacroute_core_runner.js
+run_evacuate.js

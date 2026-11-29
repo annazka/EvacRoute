@@ -1,0 +1,61 @@
+{
+  "provided_by": "repository owner",
+  "received_date": "2026-11-29",
+  "preserved_byte_identical": true,
+  "files": [
+    {
+      "original_name": "EvacRoute_ML_Integrated.html",
+      "path": "EvacRoute_ML_Integrated.html",
+      "bytes": 14292497,
+      "sha256": "7e90acd75cfd1dbeefc4e23efb27cc7939ba34ccd17cb2b633162e340c209e16"
+    },
+    {
+      "original_name": "README_EvacRoute_Routing_Complexity_ReRun.txt",
+      "path": "docs/README_EvacRoute_Routing_Complexity_ReRun.txt",
+      "bytes": 1793,
+      "sha256": "06ba0a4a52026545989405ddb72ced2effb385c30f88c409d1603fda4e2d2bc2"
+    },
+    {
+      "original_name": "evacroute_random_forest_model_retrained.json",
+      "path": "models/evacroute_random_forest_model_retrained.json",
+      "bytes": 20308353,
+      "sha256": "204863df6874aa142e06de1e6a8c49689dd79106effb166e1255cbea806555c3"
+    },
+    {
+      "original_name": "EvacRoute_Routing_Complexity_Rerun.ipynb",
+      "path": "notebooks/EvacRoute_Routing_Complexity_Rerun.ipynb",
+      "bytes": 20071,
+      "sha256": "6e74a0a988e87ffd4a1bb23794778e272d61c2a220206da44e1a231a114488c9"
+    },
+    {
+      "original_name": "EvacRoute_Experiment_Results_ReRun.json",
+      "path": "results/EvacRoute_Experiment_Results_ReRun.json",
+      "bytes": 11301,
+      "sha256": "15107f1d67c02b07b642b95b0faea48c0db3354a7aa4db2630d7699ae2a39c7a"
+    },
+    {
+      "original_name": "EvacRoute_Confusion_Matrix_Rerun.png",
+      "path": "results/ml/EvacRoute_Confusion_Matrix_Rerun.png",
+      "bytes": 88535,
+      "sha256": "45ed158a7caa050b4bf5de4446fede70e65fd0981781fa884cfd5ccf22841433"
+    },
+    {
+      "original_name": "EvacRoute_ML_Evaluation_Results_Retrained.json",
+      "path": "results/ml/EvacRoute_ML_Evaluation_Results_Retrained.json",
+      "bytes": 511,
+      "sha256": "adf03dcf246633b514749917f47422af1cf6ae5394524316ac0b038b40649b68"
+    },
+    {
+      "original_name": "EvacRoute_Operation_Counts_ReRun.csv",
+      "path": "results/routing/EvacRoute_Operation_Counts_ReRun.csv",
+      "bytes": 1122,
+      "sha256": "fac5bbeae8dccb3ca1d2f9c48b30f62455caecb92bd6176ce0fa4743e47076fb"
+    },
+    {
+      "original_name": "EvacRoute_Route_Benchmark_Actual.json",
+      "path": "results/routing/EvacRoute_Route_Benchmark_Actual.json",
+      "bytes": 6926,
+      "sha256": "7f7d8c5bd0f298dfbdae8ef3345cf3b4a679ba9465152fd838a126fe7b50d9ca"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+# Only for the supplied Python/Google Colab experiment notebook.
+# Original environment versions were not supplied; these are not a lockfile.
+# google.colab is provided by the Colab runtime. Node.js is also needed for routing.
+numpy
+pandas
+scikit-learn
+matplotlib
+seaborn

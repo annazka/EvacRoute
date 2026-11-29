@@ -1,0 +1,13 @@
+{
+  "name": "evacroute",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone EvacRoute final HTML, retrained Random Forest and experiment artifacts",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node tests/verify.mjs"
+  }
+}
